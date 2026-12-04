@@ -1020,6 +1020,10 @@ body {
   right: -850px; /* 面板宽度调整 */
   width: 850px;
   height: 100vh;
+  height: 100dvh;
+  /* 顶部标题栏是绝对定位（高80px），给内容区留出空间，避免遮挡表情包/回复词条模块 */
+  padding-top: 80px;
+  box-sizing: border-box;
   background: var(--bg-panel);
   backdrop-filter: blur(12px);
   box-shadow: -5px 0 25px rgba(0, 0, 0, 0.15);
@@ -1074,18 +1078,11 @@ body {
 /* 右侧内容区域 - 可滑动 */
 .settings-content-vertical {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding: 20px;
   box-sizing: border-box;
   scrollbar-width: thin;
-}
-
-/* 宽屏适配：标题栏为绝对定位(高80px)，需为左标签栏与内容区预留顶部空间，
-   否则电脑/iPad 上顶部的表情包库、回复词条两个模块会被标题栏遮挡。
-   手机端(<=768px)为上下布局、标题栏占位，不命中本规则，保持原样。 */
-@media (min-width: 769px) {
-  .settings-tabs-vertical { padding-top: 100px; }
-  .settings-content-vertical { padding-top: 100px; }
 }
 
 /* 每个模块作为可折叠卡片 - 默认收起 */
@@ -3456,6 +3453,50 @@ input:checked + .slider:before {
 .night-mode .typing-indicator .dot {
   background-color: #e0e0e0 !important;
 }
+/* 字卡列表样式 */
+.card-item { transition: background 0.15s, border-left 0.15s; }
+.card-item:hover { background: rgba(138,127,141,0.1) !important; }
+.card-item.active { background: rgba(138,127,141,0.18) !important; border-left: 3px solid var(--accent) !important; }
+.card-item.matched { background: rgba(255,224,130,0.2) !important; }
+.card-item .card-edit-btn:hover { background: var(--accent-light) !important; color: white; }
+.card-item .card-delete-btn:hover { background: rgba(183,28,28,0.18) !important; color: #b71c1c; }
+
+/* 字卡导入/导出按钮悬浮效果 */
+#exportCurrentGroupBtn:hover,
+#exportAllCardsBtn:hover {
+  background: rgba(138,127,141,0.12) !important;
+  border-color: var(--accent) !important;
+}
+/* 字卡导出格式弹窗按钮悬浮 */
+#cardExportJsonBtn:hover,
+#cardExportTxtBtn:hover {
+  background: #f7f3f8 !important;
+}
+#cardExportCancelBtn:hover {
+  background: #f5f5f5 !important;
+}
+
+/* ===== iOS / iPadOS 输入与键盘兼容 ===== */
+@supports (-webkit-touch-callout: none) {
+  /* WKWebView 中祖先元素的毛玻璃会拦截输入框聚焦，这里去除 */
+  .settings-panel,
+  .settings-header {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  input, textarea, select {
+    -webkit-user-select: text !important;
+    user-select: text !important;
+  }
+}
+/* 触屏设备输入框字号不小于16px，避免 iOS 聚焦时自动放大页面导致键盘异常 */
+@media (hover: none) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
 </style>
 <style>.Po4BvhR1CK2tJaywJ6AN path {
   fill: var(--icon-path-fill);
@@ -3645,37 +3686,6 @@ input:checked + .slider:before {
     font-size: 0.85rem;
   }
 }
-/* 字卡列表样式 */
-.card-item { transition: background 0.15s, border-left 0.15s; }
-.card-item:hover { background: rgba(138,127,141,0.1) !important; }
-.card-item.active { background: rgba(138,127,141,0.18) !important; border-left: 3px solid var(--accent) !important; }
-.card-item.matched { background: rgba(255,224,130,0.2) !important; }
-.card-item .card-edit-btn:hover { background: var(--accent-light) !important; color: white; }
-.card-item .card-delete-btn:hover { background: rgba(183,28,28,0.18) !important; color: #b71c1c; }
-
-/* 字卡导入/导出按钮悬浮效果 */
-#exportCurrentGroupBtn:hover,
-#exportAllCardsBtn:hover {
-  background: rgba(138,127,141,0.12) !important;
-  border-color: var(--accent) !important;
-}
-/* 字卡导出格式弹窗按钮悬浮 */
-#cardExportJsonBtn:hover,
-#cardExportTxtBtn:hover {
-  background: #f7f3f8 !important;
-}
-#cardExportCancelBtn:hover {
-  background: #f5f5f5 !important;
-}
-
-/* iPad/iOS 键盘修复：输入框字号 >=16px 才能让 iOS 正常聚焦并弹出键盘，
-   同时避免双击缩放。仅对触屏/指针粗糙设备生效，桌面端外观不变。 */
-@media (pointer: coarse) {
-  input[type="text"], input[type="password"], input[type="number"],
-  input[type="tel"], input[type="email"], input[type="search"], textarea {
-    font-size: 16px !important;
-  }
-}
 </style></head>
 <body>
 <!-- 背景图片容器 -->
@@ -3684,20 +3694,6 @@ input:checked + .slider:before {
 <div class="container">
   <!-- 设置遮罩层 -->
   <div class="settings-overlay" id="settingsOverlay"></div>
-<!-- 导出字卡格式选择弹窗 -->
-<div id="cardExportModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:3000; align-items:center; justify-content:center;">
-  <div style="background:#fff; border-radius:14px; width:calc(100% - 48px); max-width:300px; overflow:hidden; box-shadow:0 8px 32px rgba(0,0,0,0.18);">
-    <div id="cardExportModalTitle" style="font-size:16px; font-weight:600; text-align:center; padding:18px 16px 12px; color:#3a3a3a;">导出字卡</div>
-    <div class="modal-desc" style="font-size:13px; color:#999; text-align:center; padding:0 16px 16px;">选择导出格式</div>
-    <div class="modal-btn-list" style="display:flex; flex-direction:column; border-top:0.5px solid #f0f0f0;">
-      <button id="cardExportJsonBtn" style="padding:14px; font-size:16px; border:none; background:#fff; cursor:pointer; font-family:inherit; color:#3a3a3a; border-bottom:0.5px solid #f0f0f0;">JSON 格式（结构化，含分组）</button>
-      <button id="cardExportTxtBtn" style="padding:14px; font-size:16px; border:none; background:#fff; cursor:pointer; font-family:inherit; color:#3a3a3a; border-bottom:0.5px solid #f0f0f0;">TXT 格式（纯文本）</button>
-      <button id="cardExportCancelBtn" style="padding:14px; font-size:16px; border:none; background:#fff; cursor:pointer; font-family:inherit; color:#999;">取消</button>
-    </div>
-  </div>
-</div>
-
-
   
   <!-- 用户信息编辑模态框 -->
   <div class="modal-overlay" id="userModal">
@@ -4521,6 +4517,7 @@ input:checked + .slider:before {
         • 回信也会同步显示在聊天界面中
       </div>
     </div>
+  </div>
 </div>
     <!-- ===== 数据管理模块（已删除消息推送，已删除标题图标） ===== -->
     <div class="settings-section-card" id="section-data" data-tab="data">
@@ -4580,6 +4577,19 @@ input:checked + .slider:before {
     
   </div> <!-- end settings-content-vertical -->
 </div> <!-- end settings-panel -->
+
+<!-- 导出字卡格式选择弹窗 -->
+<div id="cardExportModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:3000; align-items:center; justify-content:center;">
+  <div style="background:#fff; border-radius:14px; width:calc(100% - 48px); max-width:300px; overflow:hidden; box-shadow:0 8px 32px rgba(0,0,0,0.18);">
+    <div id="cardExportModalTitle" style="font-size:16px; font-weight:600; text-align:center; padding:18px 16px 12px; color:#3a3a3a;">导出字卡</div>
+    <div class="modal-desc" style="font-size:13px; color:#999; text-align:center; padding:0 16px 16px;">选择导出格式</div>
+    <div class="modal-btn-list" style="display:flex; flex-direction:column; border-top:0.5px solid #f0f0f0;">
+      <button id="cardExportJsonBtn" style="padding:14px; font-size:16px; border:none; background:#fff; cursor:pointer; font-family:inherit; color:#3a3a3a; border-bottom:0.5px solid #f0f0f0;">JSON 格式（结构化，含分组）</button>
+      <button id="cardExportTxtBtn" style="padding:14px; font-size:16px; border:none; background:#fff; cursor:pointer; font-family:inherit; color:#3a3a3a; border-bottom:0.5px solid #f0f0f0;">TXT 格式（纯文本）</button>
+      <button id="cardExportCancelBtn" style="padding:14px; font-size:16px; border:none; background:#fff; cursor:pointer; font-family:inherit; color:#999;">取消</button>
+    </div>
+  </div>
+</div>
 
 <!-- 通话/视频小窗口会动态创建 -->
 
@@ -5628,10 +5638,6 @@ if (this.dataManager.savePendingLetterId) {
         this.dataManager.saveTodayDate(this.appData.todayDate);
     }
     
-    // ==== 回复词条模块：即时存储适配（绑定到本文件存储逻辑）====
-    markDirty() { this.saveAllData(); }
-    async flushSave() { this.saveAllData(); }
-    
     /**
      * 检查是否需要重置每日统计
      */
@@ -6435,7 +6441,7 @@ async _afterImport() {
     this.renderPhraseGroupsUI();
     this.loadCurrentGroupToEditor();
     this._syncCurrentGroupImportExportUI();
-    await this.flushSave();
+    this.saveAllData();
     this.showNotification('字卡已成功导入并保存');
 }
 
@@ -6585,7 +6591,7 @@ editCardAtIndex(index) {
             if (textarea) textarea.value = (currentGroup.phrases || []).join('\n');
             this.renderCardList();
             this.updatePhraseCount();
-            this.markDirty();
+            this.saveAllData();
             this.showNotification('字卡已更新');
         }
         close();
@@ -6617,7 +6623,7 @@ deleteCardAtIndex(index) {
     if (textarea) textarea.value = (currentGroup.phrases || []).join('\n');
     this.renderCardList();
     this.updatePhraseCount();
-    this.markDirty();
+    this.saveAllData();
     this.showNotification('字卡已删除');
 }
 
@@ -6652,7 +6658,7 @@ batchAddPhrases() {
     batchTA.value = '';
     this.renderCardList();
     this.updatePhraseCount();
-    this.markDirty();
+    this.saveAllData();
     this.showNotification(`已添加 ${lines.length} 条字卡`);
 }
 
@@ -6673,7 +6679,7 @@ switchPhraseGroup(groupId) {
     this.renderPhraseGroupsUI();
     this.loadCurrentGroupToEditor();
     this._syncCurrentGroupImportExportUI();
-    this.markDirty();
+    this.saveAllData();
 }
 
 /**
@@ -6724,7 +6730,7 @@ togglePhraseGroup(groupId) {
         group.enabled = !group.enabled;
         this.renderPhraseGroupsUI();
         this.appData.responsePhrases = this.dataManager.getAllEnabledPhrases();
-        this.markDirty();
+        this.saveAllData();
         this.showNotification(`分组「${group.name}」已${group.enabled ? '启用' : '禁用'}`);
     }
 }
@@ -6741,7 +6747,7 @@ editPhraseGroupName(groupId) {
         group.name = newName.trim();
         this.renderPhraseGroupsUI();
         this.loadCurrentGroupToEditor();
-        this.markDirty();
+        this.saveAllData();
         this.showNotification('分组名称已更新');
     }
 }
@@ -6793,7 +6799,7 @@ setTimeout(() => modal.classList.add('active'), 10);
         this.appData.phraseGroups.currentGroupId = newGroup.id;
         this.renderPhraseGroupsUI();
         this.loadCurrentGroupToEditor();
-        this.markDirty();
+        this.saveAllData();
         this.showNotification(`分组「${name}」已创建`);
         closeModal();
     });
@@ -6819,7 +6825,7 @@ deleteCurrentGroup() {
         this.appData.phraseGroups.currentGroupId = groups[0].id;
         this.renderPhraseGroupsUI();
         this.loadCurrentGroupToEditor();
-        this.markDirty();
+        this.saveAllData();
         this.showNotification(`分组「${currentGroup.name}」已删除`);
     }
 }
@@ -6842,7 +6848,7 @@ saveCurrentPhrases() {
         this.updatePhraseCount();
         this.appData.responsePhrases = this.dataManager.getAllEnabledPhrases();
         this.renderPhraseGroupsUI();
-        this.markDirty();
+        this.saveAllData();
         this.showNotification(`已保存 ${phrases.length} 个词条到「${currentGroup.name}」`);
     }
 }
@@ -6882,7 +6888,7 @@ deduplicateCurrentPhrases() {
     this.updatePhraseCount();
     this.renderPhraseGroupsUI();
     this.appData.responsePhrases = this.dataManager.getAllEnabledPhrases();
-    this.markDirty();
+    this.saveAllData();
     
     const duplicateCount = originalCount - uniquePhrases.length;
     if (duplicateCount > 0) {
@@ -6938,7 +6944,7 @@ deduplicateAllPhrases() {
     this.renderPhraseGroupsUI();
     this.renderCardList();
     this.appData.responsePhrases = this.dataManager.getAllEnabledPhrases();
-    this.markDirty();
+    this.saveAllData();
 
     if (totalRemoved === 0) {
         this.showNotification('全部分组无重复词条 🎉');
@@ -9892,7 +9898,7 @@ if (importCurrentGroupInput) importCurrentGroupInput.addEventListener('change', 
 
 const importAllCardsInput = document.getElementById('importAllCardsInput');
 if (importAllCardsInput) importAllCardsInput.addEventListener('change', (e) => this.importAllCards(e));
-
+        
         // 塔罗牌
         const tarotModeToggle = document.getElementById('tarotModeToggle');
         if (tarotModeToggle) {
@@ -11595,6 +11601,41 @@ function toggleSection(sectionId) {
         icon.textContent = content.classList.contains('collapsed') ? 'expand_more' : 'expand_less';
     }
 }
+
+// ========================
+// iOS / iPadOS：确保点击任意文本输入框都能正常聚焦并弹出键盘
+// ========================
+(function initIOSKeyboardFix() {
+    const focusableSelector = 'input, textarea';
+    const skipTypes = ['checkbox', 'radio', 'range', 'file', 'button', 'submit', 'reset', 'color', 'date', 'time', 'datetime-local', 'month', 'week'];
+
+    document.addEventListener('touchend', function (e) {
+        const el = e.target && e.target.closest ? e.target.closest(focusableSelector) : null;
+        if (!el) return;
+        if (el.disabled || el.readOnly) return;
+        const type = (el.getAttribute('type') || 'text').toLowerCase();
+        if (skipTypes.indexOf(type) !== -1) return;
+        if (document.activeElement === el) return; // 已聚焦时保留用户当前光标位置
+        try {
+            el.focus({ preventScroll: true });
+            if (typeof el.setSelectionRange === 'function' && typeof el.value === 'string') {
+                const end = el.value.length;
+                el.setSelectionRange(end, end);
+            }
+        } catch (err) { /* 忽略不支持 focus 选项的旧内核 */ }
+    }, { passive: true });
+
+    // 键盘弹出后把输入框滚到可视区域，避免被键盘遮挡
+    document.addEventListener('focusin', function (e) {
+        const el = e.target;
+        if (!el || el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA') return;
+        const panel = document.getElementById('settingsPanel');
+        if (!panel || !panel.contains(el)) return;
+        setTimeout(function () {
+            try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (err) {}
+        }, 300);
+    });
+})();
 
 // ========================
 // 启动应用
