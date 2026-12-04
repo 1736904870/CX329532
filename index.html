@@ -2,7 +2,7 @@
 <!-- saved from url=(0033)https://resonance520.netlify.app/ -->
 <html lang="zh-CN"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>梦角爱人</title>
 <style>
 html {
@@ -3666,6 +3666,15 @@ input:checked + .slider:before {
 }
 #cardExportCancelBtn:hover {
   background: #f5f5f5 !important;
+}
+
+/* iPad/iOS 键盘修复：输入框字号 >=16px 才能让 iOS 正常聚焦并弹出键盘，
+   同时避免双击缩放。仅对触屏/指针粗糙设备生效，桌面端外观不变。 */
+@media (pointer: coarse) {
+  input[type="text"], input[type="password"], input[type="number"],
+  input[type="tel"], input[type="email"], input[type="search"], textarea {
+    font-size: 16px !important;
+  }
 }
 </style></head>
 <body>
